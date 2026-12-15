@@ -1,0 +1,477 @@
+{
+  "info": {
+    "_postman_id": "2284709c-f527-434f-9cd9-2ba524b6b123",
+    "name": "OrangeHRM API Testing - Portfolio",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "17027617"
+  },
+  "item": [
+    {
+      "name": "PIM - Employee Management",
+      "item": [
+        {
+          "name": "GET - List Employees",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Validate employee list\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.data).to.be.an(\"array\");",
+                  "    pm.expect(response.data.length).to.be.above(0);",
+                  "",
+                  "    response.data.forEach(function (employee) {",
+                  "        pm.expect(employee.empNumber).to.be.a(\"number\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2/pim/employees",
+              "protocol": "https",
+              "host": [
+                "opensource-demo",
+                "orangehrmlive",
+                "com"
+              ],
+              "path": [
+                "web",
+                "index.php",
+                "api",
+                "v2",
+                "pim",
+                "employees"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Search Employees",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Search employees by partial name\", function (){",
+                  "pm.response.to.have.status(200);",
+                  "",
+                  "const response = pm.response.json();",
+                  "pm.expect(response.data).to.be.an(\"array\");",
+                  "pm.expect(response.data.length).to.be.above(0);",
+                  "",
+                  "response.data.forEach(emploee=> {",
+                  "    const fullName =[",
+                  "        emploee.firstName,",
+                  "        emploee.middleName,",
+                  "        emploee.lastName",
+                  "    ].filter(Boolean).join(\" \").toLowerCase();",
+                  "",
+                  "    pm.expect(fullName).to.include(\"anna\");",
+                  "});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2/pim/employees?nameOrId=anna&includeEmployees=onlyCurrent",
+              "protocol": "https",
+              "host": [
+                "opensource-demo",
+                "orangehrmlive",
+                "com"
+              ],
+              "path": [
+                "web",
+                "index.php",
+                "api",
+                "v2",
+                "pim",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "nameOrId",
+                  "value": "anna"
+                },
+                {
+                  "key": "includeEmployees",
+                  "value": "onlyCurrent"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Employee List Pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Validate employee pagination\", function(){",
+                  "pm.response.to.have.status(200);",
+                  "",
+                  "const response = pm.response.json();",
+                  "pm.expect(response.data).to.be.an(\"array\");",
+                  "pm.expect(response.data.length).to.be.above(0);",
+                  "pm.expect(response.data.length).to.be.at.most(10);",
+                  "});",
+                  "",
+                  "pm.test(\"Pagination pages should not contain duplicate employees\", function () {",
+                  "    const savedIds = pm.variables.get(\"firstPageIds\");",
+                  "",
+                  "    pm.expect(savedIds, \"First page data must be available\").to.exist;",
+                  "",
+                  "    const firstPageIds = JSON.parse(savedIds);",
+                  "    const secondPageIds = pm.response.json().data.map(employee => employee.empNumber);",
+                  "",
+                  "    const duplicates = secondPageIds.filter(id => firstPageIds.includes(id));",
+                  "",
+                  "    pm.expect(duplicates).to.be.empty;",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.unset(\"firstPageIds\");",
+                  "const firstPageUrl = pm.request.url.toString().replace(\"offset=10\", \"offset=0\");",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: firstPageUrl,",
+                  "    method: \"GET\",",
+                  "    header: {",
+                  "        Authorization: \"Bearer \" + pm.environment.get(\"authToken\")",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    if (err) {",
+                  "        console.log(\"First page request failed:\", err);",
+                  "        return;",
+                  "    }",
+                  "",
+                  "    const firstPageIds = res.json().data.map(employee => employee.empNumber);",
+                  "    pm.variables.set(\"firstPageIds\", JSON.stringify(firstPageIds));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2/pim/employees?limit=10&offset=10",
+              "protocol": "https",
+              "host": [
+                "opensource-demo",
+                "orangehrmlive",
+                "com"
+              ],
+              "path": [
+                "web",
+                "index.php",
+                "api",
+                "v2",
+                "pim",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "offset",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Invalid Pagination Parameters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Invalid pagination limit returns 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "",
+                  "    const response = pm.response.json();",
+                  "",
+                  "    pm.expect(response.error.message).to.eql(\"Invalid Parameter\");",
+                  "    pm.expect(response.error.data.invalidParamKeys).to.include(\"limit\");",
+                  "});",
+                  "",
+                  "",
+                  "",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2/pim/employees?limit=-5&offset=10",
+              "protocol": "https",
+              "host": [
+                "opensource-demo",
+                "orangehrmlive",
+                "com"
+              ],
+              "path": [
+                "web",
+                "index.php",
+                "api",
+                "v2",
+                "pim",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "-5"
+                },
+                {
+                  "key": "offset",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Invalid Employee Number",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid employee number returns 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.error.message).to.eql(\"Invalid Parameter\");",
+                  "    pm.expect(response.error.data.invalidParamKeys).to.include(\"empNumber\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2/pim/employees/99999999",
+              "protocol": "https",
+              "host": [
+                "opensource-demo",
+                "orangehrmlive",
+                "com"
+              ],
+              "path": [
+                "web",
+                "index.php",
+                "api",
+                "v2",
+                "pim",
+                "employees",
+                "99999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Employee by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Validate Emploee by ID\",function () {",
+                  "    pm.response.to.have.status(200);",
+                  "",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.data.empNumber).to.eql(7);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2/pim/employees/7",
+              "protocol": "https",
+              "host": [
+                "opensource-demo",
+                "orangehrmlive",
+                "com"
+              ],
+              "path": [
+                "web",
+                "index.php",
+                "api",
+                "v2",
+                "pim",
+                "employees",
+                "7"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Missing Authorization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request without authorization returns 401\", function() {",
+                  "pm.response.to.have.status(401);",
+                  "",
+                  "const response = pm.response.json();",
+                  "pm.expect(response.error.status).to.eql(401);",
+                  "pm.expect(response.error.message).to.eql(\"Session expired\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2/pim/employees/7",
+              "protocol": "https",
+              "host": [
+                "opensource-demo",
+                "orangehrmlive",
+                "com"
+              ],
+              "path": [
+                "web",
+                "index.php",
+                "api",
+                "v2",
+                "pim",
+                "employees",
+                "7"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Invalid Authorization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid token redirects to login\", function () {",
+                  "pm.response.to.have.status(302);",
+                  "",
+                  "const location = pm.response.headers.get(\"location\");",
+                  "pm.expect(location).to.include(\"/auth/login\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid_token_12345",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2/pim/employees/7",
+              "protocol": "https",
+              "host": [
+                "opensource-demo",
+                "orangehrmlive",
+                "com"
+              ],
+              "path": [
+                "web",
+                "index.php",
+                "api",
+                "v2",
+                "pim",
+                "employees",
+                "7"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{authToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ]
+}
